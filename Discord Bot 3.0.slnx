@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="BannedSymbols.txt" />
+    <File Path="CLAUDE.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="docs/improvement-notes.md" />
+  </Folder>
+  <Project Path="DatabaseORM/DatabaseORM.csproj" />
+  <Project Path="Discord Bot GUI/Discord Bot GUI.csproj">
+    <BuildDependency Project="LastFmApi/LastFmApi.csproj" />
+  </Project>
+  <Project Path="Discord Bot Tests/Discord Bot Tests.csproj" />
+  <Project Path="LastFmApi/LastFmApi.csproj" />
+  <Project Path="MainDB/MainDB.sqlproj">
+    <Build />
+    <Deploy />
+  </Project>
+</Solution>

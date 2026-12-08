@@ -11,11 +11,12 @@ root = true
 end_of_line = crlf
 # The UTF-8 BOM follows the tool that creates each kind of file, so a file that tool writes again matches without an extra step.
 # No BOM by default (Markdown, JSON, txt, the git and editor config files), as VS Code, git tooling and File.WriteAllText write them.
+# The .slnx solution has none either, as Visual Studio and dotnet sln write it.
 charset = utf-8
 
 # A BOM for what Visual Studio, dotnet new and SSDT create. dotnet format enforces it for C# (CHARSET).
 # The EF-scaffolded MainDbContext.cs and models go back to no BOM in their own sections below.
-[*.{cs,csproj,sln,sqlproj,xaml,resx,sql,props,refactorlog}]
+[*.{cs,csproj,sqlproj,xaml,resx,sql,props,refactorlog}]
 charset = utf-8-bom
 
 [*.cs]

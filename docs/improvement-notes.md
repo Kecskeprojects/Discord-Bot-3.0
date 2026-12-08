@@ -63,7 +63,7 @@ Can the disabled embeds be turned back on as they are, with adjustments and with
 SQL projects have a newer format: SDK-style projects built on the `Microsoft.Build.Sql` SDK, which do for `.sqlproj` what SDK-style projects did for `.csproj`. The SDK is generally available (latest stable 2.3.0, 2026-09-17, needs the .NET 8 SDK or later). Microsoft calls it "the format that will be supported in the future" ([overview](https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/sql-database-projects)). `MainDB` is in the original SSDT format.
 
 **What it would bring here:**
-- `dotnet build` builds `MainDB.dacpac`, so the whole solution would build from the command line. CLAUDE.md's "build the projects rather than the `.sln`" would no longer be needed.
+- `dotnet build` builds `MainDB.dacpac`, so the whole solution would build from the command line. CLAUDE.md's "build the projects rather than the `.slnx`" would no longer be needed.
 - The LocalDB tests could create the real schema from that dacpac instead of from the scaffolded model (CLAUDE.md "Tests"). Today that needs a Visual Studio build first.
 - `.sql` files in the project folder are included by default, so a new table needs no project-file edit.
 - Probably ends Test Explorer's warning "No test is available in `MainDB\obj\Debug\MainDB.dll`" (investigated 2026-11-19). Unverified.
@@ -93,7 +93,7 @@ SQL projects have a newer format: SDK-style projects built on the `Microsoft.Bui
 1. Back up the `.sqlproj`, and keep a dacpac built from the original.
 2. Add `<Sdk Name="Microsoft.Build.Sql" Version="…" />`.
 3. Remove the `<Import>` lines, the `Properties` folder entry and the `<Build Include>` items.
-4. Change the project type GUID in the `.sln` to `{42EA0DBD-9CF1-443E-919E-BE9C484E4577}`.
+4. Change the project type to `{42EA0DBD-9CF1-443E-919E-BE9C484E4577}`. The guide says to edit the GUID in the `.sln`; the solution is a `.slnx` now (since 2026-12-08), where this is `Type="42EA0DBD-9CF1-443E-919E-BE9C484E4577"` on the `MainDB` project element. Without a `Type`, the `.sqlproj` extension means the original format.
 5. Build, then compare the two dacpacs with `DacpacVerify` (`dotnet tool install --global Microsoft.DacpacVerify --prerelease`). That check covers the schema model, not the post-deployment script, refactorlog or project settings, so compare those by eye.
 
 **When to revisit:** when Visual Studio 2026 supports SDK-style SQL projects. It could happen sooner if SSMS's Database DevOps workload covers the schema work: try it on a converted copy of `MainDB` first. Check that it builds the same dacpac, that Generate Script makes a patch from the existing profiles, and that editing tables as scripts without the designer is acceptable. A community SDK, `MSBuild.Sdk.SqlProj`, also builds dacpacs with `dotnet build`. Not looked at.
@@ -104,7 +104,7 @@ There is no pipeline yet: the build, the tests and the deploy to the live server
 
 To work out:
 - **CI:** GitHub Actions, since the repository is on GitHub, on a Windows runner (the projects target `net11.0-windows`):
-  - build the four projects (not the `.sln`, see CLAUDE.md "Commands"), run `dotnet format --verify-no-changes` for each, the BOM check and the tests
+  - build the four projects (not the `.slnx`, see CLAUDE.md "Commands"), run `dotnet format --verify-no-changes` for each, the BOM check and the tests
   - the `Integration/Database/` tests need LocalDB: check whether the runner image has it, install it in the job, or leave those tests to the dev PC
   - `MainDB` only builds with Visual Studio's SSDT; §5 (SDK-style) would let CI build its dacpac too
 - **Deploy:** `dotnet publish` the bot for `win-x64` as the build's artifact. On the server: stop the bot, replace its folder while keeping `Assets/config.json` and `Logs/`, start it again, and keep the previous folder to go back to.
