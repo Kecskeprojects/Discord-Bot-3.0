@@ -1,6 +1,6 @@
 # Decisions and code facts
 
-Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". This file covers every project in the repository. Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-11-24.
+Choices made on purpose, and facts about the code that explain why something looks the way it does, so neither comes back as an idea or a "fix". This file covers every project in the repository. Known issues are in `known-issues.md`, open work in `improvement-notes.md`. New decisions and code facts go here. Last brought up to date 2026-12-08.
 
 ## Code facts
 
@@ -26,6 +26,12 @@ Choices made on purpose, and facts about the code that explain why something loo
 - EF's own templates for the scaffold, to mark `DatabaseORM/Model` as generated code with `#nullable enable`: they would need refreshing after every EF upgrade. CLAUDE.md ("Database changes") has the workaround for Code Cleanup.
 - `!lf artist`'s image (the top track's album cover from Spotify, or the top album's from Last.fm) works as intended, and so its nested ternary fallback stays.
 - Central Package Management (`Directory.Packages.props`; decided 2026-12-08): only Mapster and RestSharp are referenced by two projects, so a shared versions file isn't worth it.
+
+**.NET 11 features with nothing to apply (checked 2026-12-08):** what the upgrade can still bring is in `improvement-notes.md` section 9.
+- C# 15's unions and `closed` hierarchies could model results such as Last.fm's `GenericResponseItem`, but nothing needs them. Its collection-expression arguments are already in use (`BiasListMessageProcessor`).
+- The libraries' new LINQ joins (`FullJoin`, `Join` returning tuples) and `EqualityComparer<T>.Create`: the code has no joins or custom comparers to replace. Zstandard and the ZIP changes: there is no compression code.
+- WPF in .NET 11 only fixes bugs.
+- EF Core 11's new features (vector search, full-text search, JSON indexes) don't fit the schema. Its breaking changes don't apply: no split queries, no migrations, and `DatabaseORM` already references `Microsoft.EntityFrameworkCore.Design` directly. The compatibility level is the exception (section 9 of the notes).
 
 **Discord.Net (2026-11-15):**
 - Adding guilds on `JoinedGuild` instead of on every message: the bot can be added while it isn't running, so the per-message check stays.

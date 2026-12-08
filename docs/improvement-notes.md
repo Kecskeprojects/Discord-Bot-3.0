@@ -1,6 +1,6 @@
 # Improvement notes
 
-Open work, kept so it can be picked up later. This file covers every project in the repository. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-11-25.
+Open work, kept so it can be picked up later. This file covers every project in the repository. Items are removed once they are applied; the git history has the earlier work. Known issues left as they are are in `known-issues.md`, and decisions and code facts in `decisions.md`. Last brought up to date 2026-12-08.
 
 ## 1. Discord.Net: optional modernization (investigated 2026-11-15)
 
@@ -144,6 +144,27 @@ The bot puts its process together by hand: `Startup.Run()` builds a `ServiceColl
 - `Startup.ConfigureServices(IServiceCollection)` stays separate from building the host, so `TestHost` keeps reusing the real registrations, as KecskeProjectsSite's `Program.ConfigureServices` does.
 
 **Steps:** the host first, keeping `IConfig` and `IBotLogger`; then section 7's loops as `BackgroundService`s; `ILogger` and options only if wanted.
+
+## 9. What .NET 11 can still bring (investigated 2026-12-08, not started)
+
+The move to `net11.0` needed no code changes, and most of .NET 11's gains (the JIT, the GC, EF's query work) come without any. These three need a step of their own. What .NET 11 has that doesn't apply here is in `decisions.md`.
+
+**Check the live SQL Server first.** EF Core 11's `UseSqlServer` assumes SQL Server 2022 (compatibility level 160; EF Core 10 assumed 150), and with it writes SQL that an older server, or a database at a lower level, rejects, such as `LEAST`/`GREATEST` for `Math.Min`/`Math.Max`. The tests can't catch this, because the dev PC's LocalDB is 17.0 (SQL Server 2025). `DatabaseORM` has no `Math.Min`/`Math.Max`, so probably nothing changes. On the server (adjust the instance name):
+```powershell
+sqlcmd -S . -E -Q "SELECT SERVERPROPERTY('ProductVersion') AS version; SELECT name, compatibility_level FROM sys.databases WHERE database_id > 4"
+```
+A version of 16 or higher with the bot's database at level 160 or higher needs nothing. Otherwise pass `sqlServerOptions => sqlServerOptions.UseCompatibilityLevel(150)` (or the database's level) to `UseSqlServer` in `DatabaseORM/DatabaseStartup.cs`. ([EF Core 11 breaking changes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-11.0/breaking-changes))
+
+**Runtime async.** .NET 11 can run `async` methods in the runtime itself instead of through the state machines the compiler builds for them. It is opt-in: the bot's assembly still has 439 state machines. One line in `Directory.Build.props` turns it on for every project: `<Features>runtime-async=on</Features>`.
+- Stack traces of exceptions from async code lose the state-machine frames, which shortens what `logger.Error(location, ex)` writes to the log.
+- It allocates less per `await`.
+- It goes back off by removing the line. After turning it on, run the tests and read the log for a while. ([.NET 11 runtime](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime))
+
+**`Process.RunAndCaptureTextAsync` for the Twitch CLI.** `TwitchCLI.GenerateToken` and `GetChannel` each start `cmd.exe` with both output streams redirected, read one of them to the end (`StandardError` and `StandardOutput` in turn) and wait for the exit. .NET 11's new helper does this in one awaitable call and reads both streams together.
+- Reading only one of two redirected streams can hang if the other fills its buffer. Unlikely with `twitch.exe`'s short output.
+- An async `GenerateToken` would stop the token call blocking a thread at start-up (section 7).
+- `ITwitchCLI` and its callers would become async.
+- Only the method's name is known (the [.NET 11 libraries page](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/libraries)); check its signature before starting.
 
 ## Minor improvements
 
