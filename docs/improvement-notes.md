@@ -114,6 +114,37 @@ To work out:
 - **Secrets:** the config with the token and API keys stays on the server. Building and testing need none of it (the tests use `TestConfig`).
 - **The server's requirements** (the .NET Desktop Runtime, the Visual C++ runtime, the fonts) are in the README; a deploy could check them first.
 
+## 7. The background loops on `PeriodicTimer` and `Task.Run` (investigated 2026-12-08, not started)
+
+Three loops start in an older way:
+- **The scheduler** (`App.xaml.cs`): a `System.Timers.Timer` raises `OnTimedEvent`, an `async void` handler, every minute on the thread pool, whether or not the previous tick has finished. A tick that runs longer than a minute (a reconnect, the 06:00 birthdays and polls, slow reminder DMs) overlaps the next one, so two ticks can run `ReminderFeature` or `UnmuteFeature` at the same time.
+- **The diagnostics** (`BotWindow`, with `show_diagnostics` on): the same pattern every second. Each `ProcessTools.GetStatistics` call creates five performance counters and waits 500 ms, so calls can pile up.
+- **The Twitch monitor:** `App.OnStartup` starts a `Thread` for `StartTwitchMonitor`, an `async void` method. The thread lasts only until the first `await` in `TwitchAPI.Start` (after the blocking `twitchCLI.GenerateToken()`); the monitor runs on the thread pool after that, and nothing uses `twitchThread` again.
+
+The current way:
+- An `async` loop over `PeriodicTimer` with the injected clock (`new PeriodicTimer(interval, timeProvider)`), as KecskeProjectsSite's `FirewallRuleExpirationWatcher` does. It never overlaps runs (a tick that comes during a run is handled when the run ends), stops through a `CancellationToken` at shutdown instead of `mainTimer.Stop()`, and with `FakeTimeProvider` a test could drive a whole tick by moving the clock. Today only `ScheduleTools.DueAt` is tested.
+- `Task.Run` for the Twitch monitor, with `StartTwitchMonitor` returning a `Task`: the blocking token call stays off the UI thread, and the `try`/`catch` stays.
+
+**Before switching the scheduler:** `DueAt` matches the exact minute (00:00, 06:00, 08:00), which relies on a tick in every minute. With `PeriodicTimer`, a run longer than a minute merges the missed ticks into one, so the 06:00 tick could come at 06:01 and that day's tasks would be skipped. `DueAt` would need the previous tick's time and return what fell due since then, which also covers a tick that drifts past a minute boundary. Today's timer has the opposite trade-off: it doesn't skip a minute, but its ticks can overlap.
+
+Section 8 (the Generic Host) would run these loops as `BackgroundService`s, but this section can be done without it.
+
+## 8. The Generic Host (investigated 2026-12-08, not started)
+
+The bot puts its process together by hand: `Startup.Run()` builds a `ServiceCollection`, `Config` reads `Assets/config.json` through its own `ConfigurationBuilder` behind `IConfig`, logging goes through the bot's own `IBotLogger`, and `App.OnStartup` starts the scheduler timer and the Twitch thread, which `Closing` stops. The current .NET way for a long-running app is the Generic Host (`Host.CreateApplicationBuilder`, package `Microsoft.Extensions.Hosting`). It works in a WPF app too: build and start it in `OnStartup`, stop it in `OnExit`. KecskeProjectsSite's backend runs on its web version (`WebApplication`).
+
+**What it would bring:**
+- `BackgroundService` for the scheduler, the diagnostics and the Twitch monitor (section 7), started and stopped by the host, with a cancellation token at shutdown and the host's shutdown timeout in place of `Closing`'s own 3-second wait.
+- Configuration with reload built in, and `IOptionsMonitor<T>` for typed settings.
+- `ILogger<T>`, which EF Core and the host log through, with the window and the log file as logging providers (KecskeProjectsSite's `AddFileLogger` is such a provider).
+
+**What has to carry over:**
+- `Config`'s guarantees: a missing value reads as `""`, `[]` or an empty dictionary, never null, and a missing file is created empty. `IConfig` can stay, as a wrapper over the host's configuration.
+- `IBotLogger` lives in `DatabaseORM` and has the bot's own channels (`Query`, `Client`, `Audio`, `MesUser`/`MesOther`, `ConsoleOnly`/`LogOnly`). It can stay as it is, or become a thin layer over `ILogger` with categories.
+- `Startup.ConfigureServices(IServiceCollection)` stays separate from building the host, so `TestHost` keeps reusing the real registrations, as KecskeProjectsSite's `Program.ConfigureServices` does.
+
+**Steps:** the host first, keeping `IConfig` and `IBotLogger`; then section 7's loops as `BackgroundService`s; `ILogger` and options only if wanted.
+
 ## Minor improvements
 
 - **Last.fm top tags:** a new command for `user.getTopTags`. That endpoint has no period or pagination.

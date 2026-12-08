@@ -15,6 +15,8 @@ Choices made on purpose, and facts about the code that explain why something loo
   - The bonk GIF keeps a white background, chosen over a transparent one. The old `Rgba32(1, 1, 1, 0.5f)` meant half-transparent white (the float constructor), and GIF has no partial transparency.
   - There is no ImageSharp baseline to compare with any more: the snapshot harness and its "before" renders were deleted after the owner checked the output.
 - **Mapster instead of AutoMapper.** The project moved off AutoMapper; CLAUDE.md ("Mapping") has what Mapster needs written out by hand.
+- **The JSON models carry both Newtonsoft's `[JsonProperty]` and System.Text.Json's `[JsonPropertyName]`, on purpose (2026-12-08).** It's for flexibility: either library can read them with little trouble or difference in behavior. Today Newtonsoft reads the Last.fm, MusicBrainz, Twitch CLI and Instagram responses and writes the empty `config.json`, and System.Text.Json reads the Twitter scraper's responses (PuppeteerSharp's `JsonAsync`). Neither attribute set is to be dropped.
+- **The bot's `FileVersion` is 1.2.0 and its `Version` and `AssemblyVersion` are 3.2.0, on purpose (2026-12-08).** 1.2.0 is this project's own version; 3.2.0 is the bot's overall version across its history.
 
 ## Decided against
 
@@ -23,6 +25,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - Dropping the 13 empty repository interfaces (`IServerRepository : IGenericRepository<Server> { }` and the like): they stay.
 - EF's own templates for the scaffold, to mark `DatabaseORM/Model` as generated code with `#nullable enable`: they would need refreshing after every EF upgrade. CLAUDE.md ("Database changes") has the workaround for Code Cleanup.
 - `!lf artist`'s image (the top track's album cover from Spotify, or the top album's from Last.fm) works as intended, and so its nested ternary fallback stays.
+- Central Package Management (`Directory.Packages.props`; decided 2026-12-08): only Mapster and RestSharp are referenced by two projects, so a shared versions file isn't worth it.
 
 **Discord.Net (2026-11-15):**
 - Adding guilds on `JoinedGuild` instead of on every message: the bot can be added while it isn't running, so the per-message check stays.
@@ -33,6 +36,7 @@ Choices made on purpose, and facts about the code that explain why something loo
 - Not worth testing (2026-11-17): the CLI processes (`yt-dlp`/`ffmpeg`, `twitch.exe`, `instaloader`), the Puppeteer scrapers, `ProcessTools` (performance counters and WMI), the real Discord connection (`BotMain`; a test would need a second bot account and a test server), live external APIs in the normal run, and the WPF parts (`App`, `BotWindow`). Where their callers are tested, the tests replace them.
 - No tests over responses recorded from the real APIs or saved scraper pages, and none of `MusicBrainzAPI` and `WordOfTheDayService` themselves; their callers are tested with fakes, and the tests keep building their responses by hand (2026-11-24).
 - The `new Random()` left in the shuffle, the mocking easter egg, the birthday greeting and the who-knows image's file name, and the system clock left in the "Days Of Week" answers and the waits in `YoutubeStreamService`, the scrapers and `ProcessTools`: their tests check properties, or they aren't tested by decision (2026-11-24).
+- Removing `Microsoft.NET.Test.Sdk` and `xunit.runner.visualstudio` (2026-12-08): with Microsoft.Testing.Platform turned on in `global.json`, `dotnet test` doesn't use them, but they are the VSTest side, which Visual Studio's Test Explorer can run the tests through, and the owner works in Visual Studio. The same goes for anything else in the project files that is there for Visual Studio.
 
 **Conditional (`?:`) expressions (2026-11-16):** after the 2026-11-17 cleanup, the 154 left (see CLAUDE.md "Linting") include borderline ones, fine as ternaries or as `if`/`else` by taste, which stay. Their list is in `git show bb5b065:docs/improvement-notes.md`, section 6, with line numbers that have since moved.
 
