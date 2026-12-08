@@ -17,12 +17,6 @@
 		<SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 		<SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
-		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-		<DebugType>embedded</DebugType>
-	</PropertyGroup>
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
 		<DebugType>embedded</DebugType>
 	</PropertyGroup>
 	<ItemGroup>
@@ -53,7 +47,6 @@
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 			<TargetPath>%(RecursiveDir)\%(Filename)%(Extension)</TargetPath>
 		</Content>
-		<Content Remove="$(NuGetPackageRoot)\microsoft.codeanalysis.workspaces.msbuild\**\**" Visible="false" CopyToOutputDirectory="Never" />
 		<ProjectReference Include="..\DatabaseORM\DatabaseORM.csproj" />
 		<ProjectReference Include="..\LastFmApi\LastFmApi.csproj" />
 		<Resource Include="ResourceFiles\Kim_Synthji.ico" />

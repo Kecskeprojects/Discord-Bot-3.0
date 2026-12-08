@@ -9,7 +9,7 @@ public static partial class StringExtension
         return NormalCharacterRegex().Replace(str, "");
     }
 
-    [GeneratedRegex("[^a-zA-Z0-9\\s]+", RegexOptions.Compiled)]
+    [GeneratedRegex("[^a-zA-Z0-9\\s]+")]
     private static partial Regex NormalCharacterRegex();
 
     public static string ToMockText(this string str)
