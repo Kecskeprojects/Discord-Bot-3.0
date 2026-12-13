@@ -12,7 +12,7 @@
   </Project>
   <Project Path="Discord Bot Tests/Discord Bot Tests.csproj" />
   <Project Path="LastFmApi/LastFmApi.csproj" />
-  <Project Path="MainDB/MainDB.sqlproj">
+  <Project Path="MainDB/MainDB.sqlproj" Id="009fc268-6f36-4ea3-a37f-0daede86279c">
     <Build />
     <Deploy />
   </Project>
